@@ -11,33 +11,34 @@
 # PYTHON IMPORTS
 from datetime import datetime, timedelta
 from html.parser import HTMLParser
-from json import load, loads, dump, dumps
+from json import dump, dumps, load, loads
 from os import rename
 from os.path import isfile, join
 from re import compile, match, sub
 from threading import Lock
-from twisted.internet import reactor
-from twisted.internet.reactor import callInThread, callFromThread
-from twisted.internet.threads import blockingCallFromThread, deferToThread
-from twisted.python.failure import Failure
 from unicodedata import normalize
 from urllib.parse import urlsplit
+from twisted.internet import reactor
+from twisted.internet.reactor import callFromThread, callInThread
+from twisted.internet.threads import blockingCallFromThread, deferToThread
+from twisted.python.failure import Failure
 
 # ENIGMA IMPORTS
-from enigma import eServiceReference, eServiceCenter, eTimer, addFont
+from enigma import addFont, eServiceCenter, eServiceReference, eTimer
+
+from ServiceReference import ServiceReference
 from Components.ActionMap import ActionMap, HelpableActionMap
 from Components.config import config
 from Components.Pixmap import Pixmap
 from Components.ProgressBar import ProgressBar
-from Components.Renderer.Picon import getPiconName
 from Components.ScrollLabel import ScrollLabel
+from Components.Renderer.Picon import getPiconName
 from Components.Sources.List import List
 from Components.Sources.ServiceList import ServiceList
 from Components.Sources.StaticText import StaticText
-from ServiceReference import ServiceReference
 from Screens.ChoiceBox import ChoiceBox
 from Screens.InfoBar import MoviePlayer
-from Screens.LocationBox import defaultInhibitDirs, LocationBox
+from Screens.LocationBox import LocationBox, defaultInhibitDirs
 from Screens.MessageBox import MessageBox
 from Screens.Screen import Screen
 from Screens.Setup import Setup
@@ -47,7 +48,7 @@ from Tools.LoadPixmap import LoadPixmap
 # PLUGIN IMPORTS
 from .tvcorehelper import TVCoreHelper
 from .tvglobals import tvglobals
-from .tvsparser import tvsptips, tvspchannels, tvspassets, tvsphelper, tvspglobals
+from .tvsparser import tvspassets, tvspchannels, tvspglobals, tvsphelper, tvsptips
 
 TVS_UPDATEACTIVE, TVS_UPDATESTOP = False, False
 TVS_REGISTERED_FONTS = set()
@@ -2922,12 +2923,15 @@ class TVImport(TVScreenHelper, Screen):
 
 		if answer:
 			if answer[0] is True:
+				if len(answer[1]) != len(self.totalimport):
+					self.session.open(MessageBox, "Die Senderauswahl passt nicht zur Importliste. Bitte wiederhole den Import.", type=MessageBox.TYPE_ERROR)
+					return
 				if self.totalimport:
-					imported_channels = []
-					for index, channel in enumerate(answer[1]):
-						if channel[1]:
-							imported_channels.append((self.totalimport[index][1][0], (self.totalimport[index][0], self.totalimport[index][1][1])))  # e.g. ('ard', ('1:0:19:283D:41B:1:FFFF0000:0:0:0:', 'Das Erste HD'))
-					write_dict_file(self.IMPORTFILE, imported_channels, "Fehler in 'weiteres Bouquet'")
+					importedChannels = []
+					for (serviceRef, (channelId, serviceName)), selection in zip(self.totalimport, answer[1]):
+						if selection[1]:
+							importedChannels.append((channelId, (serviceRef, serviceName)))
+					write_dict_file(self.IMPORTFILE, importedChannels, "Fehler in 'weiteres Bouquet'")
 				if self.totalsupp:
 					supported_channels = []
 					for index, channel in enumerate(self.totalsupp):
@@ -3100,10 +3104,10 @@ class TVChannelselection(Screen, tvglobals):
 				}
 			</convert>
 		</widget>
-		<eLabel name="button_red" position="10,626" size="6,30" backgroundColor="#00821c17,#00fe0000,vertical" zPosition="1" />
-		<eLabel name="button_green" position="180,626" size="6,30" backgroundColor="#00006600,#0024a424,vertical" zPosition="1" />
-		<widget source="key_red" render="Label" position="24,628" size="150,30" font="Regular;18" foregroundColor="#00ffffff" backgroundColor="#00000000" transparent="1" zPosition="2" halign="left" valign="center" />
-		<widget source="key_green" render="Label" position="194,628" size="150,30" font="Regular;18" foregroundColor="#00ffffff" backgroundColor="#00000000" transparent="1" zPosition="1" halign="left" valign="center" />
+		<eLabel name="button_red" position="8,622" size="148,30" backgroundColor="#00821c17,#00c12c25,vertical" zPosition="1" />
+		<eLabel name="button_green" position="164,622" size="148,30" backgroundColor="#00005500,#00188418,vertical" zPosition="1" />
+		<widget source="key_red" render="Label" position="8,622" size="148,30" font="Regular;18" foregroundColor="#00ffffff" backgroundColor="#00000000" transparent="1" zPosition="2" halign="center" valign="center" />
+		<widget source="key_green" render="Label" position="164,622" size="148,30" font="Regular;18" foregroundColor="#00ffffff" backgroundColor="#00000000" transparent="1" zPosition="2" halign="center" valign="center" />
 	</screen>
 	"""
 
@@ -3127,8 +3131,8 @@ class TVChannelselection(Screen, tvglobals):
 		self.onShown.append(self.shown_finished)
 
 	def shown_finished(self):
-		for service in self.totalimport:
-			self.channellist.append([service[1][1], True])
+		if not self.channellist:
+			self.channellist = [[x[1][1], True] for x in self.totalimport]
 		self.update_channellist()
 
 	def update_channellist(self):
