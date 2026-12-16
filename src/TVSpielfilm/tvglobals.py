@@ -39,6 +39,17 @@ class TVGlobals:
 	ROWS, COLUMNS = 4, 6
 	AUTOUPDATEACTIVE = False
 	AUTOUPDATESTOP = False  # set to stop a running autoupdate
+	PLACE_HOLDER_1 = "{tvs_path}"
+	PLACE_HOLDER_2 = "{res}"
+	PNG_TOP = "top.png"
+	PNG_TIP = "tip.png"
+	PNG_NEW = "new.png"
+	PNG_LIVE = "live.png"
+	PNG_TIMER = "timer.png"
+	PNG_PLAY = "play.png"
+	PNG_BUTTON = "playbutton.png"
+	UNKNOWN = "{unbekannt}"
+	DESELECT = "Alle abwählen"
 
 
 tvglobals = TVGlobals

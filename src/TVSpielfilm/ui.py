@@ -11,34 +11,33 @@
 # PYTHON IMPORTS
 from datetime import datetime, timedelta
 from html.parser import HTMLParser
-from json import dump, dumps, load, loads
+from json import load, loads, dump, dumps
 from os import rename
 from os.path import isfile, join
 from re import compile, match, sub
 from threading import Lock
-from unicodedata import normalize
-from urllib.parse import urlsplit
 from twisted.internet import reactor
-from twisted.internet.reactor import callFromThread, callInThread
+from twisted.internet.reactor import callInThread, callFromThread
 from twisted.internet.threads import blockingCallFromThread, deferToThread
 from twisted.python.failure import Failure
+from unicodedata import normalize
+from urllib.parse import urlsplit
 
 # ENIGMA IMPORTS
-from enigma import addFont, eServiceCenter, eServiceReference, eTimer
-
-from ServiceReference import ServiceReference
+from enigma import eServiceReference, eServiceCenter, eTimer, addFont
 from Components.ActionMap import ActionMap, HelpableActionMap
 from Components.config import config
 from Components.Pixmap import Pixmap
 from Components.ProgressBar import ProgressBar
-from Components.ScrollLabel import ScrollLabel
 from Components.Renderer.Picon import getPiconName
+from Components.ScrollLabel import ScrollLabel
 from Components.Sources.List import List
 from Components.Sources.ServiceList import ServiceList
 from Components.Sources.StaticText import StaticText
+from ServiceReference import ServiceReference
 from Screens.ChoiceBox import ChoiceBox
 from Screens.InfoBar import MoviePlayer
-from Screens.LocationBox import LocationBox, defaultInhibitDirs
+from Screens.LocationBox import defaultInhibitDirs, LocationBox
 from Screens.MessageBox import MessageBox
 from Screens.Screen import Screen
 from Screens.Setup import Setup
@@ -48,13 +47,18 @@ from Tools.LoadPixmap import LoadPixmap
 # PLUGIN IMPORTS
 from .tvcorehelper import TVCoreHelper
 from .tvglobals import tvglobals
-from .tvsparser import tvspassets, tvspchannels, tvspglobals, tvsphelper, tvsptips
+from .tvsparser import tvsptips, tvspchannels, tvspassets, tvsphelper, tvspglobals
 
 TVS_UPDATEACTIVE, TVS_UPDATESTOP = False, False
 TVS_REGISTERED_FONTS = set()
 
 
 class TVScreenHelper(TVCoreHelper, Screen):
+	curr_asset_url: str
+	curr_date_dt: datetime
+	zap_allowed: bool
+	curr_service_ref: str
+
 	def call_gui(self, callback, *args, **kwargs):
 		return blockingCallFromThread(reactor, callback, *args, **kwargs)
 
@@ -322,7 +326,7 @@ class TVScreenHelper(TVCoreHelper, Screen):
 			#	https://github.com/django/django/blob/9108696a7553123f57c5d42f9c4a90cad44532f4/django/utils/text.py#L417
 			value = normalize('NFKD', value)
 			value = sub("[+]", "plus", value)
-			value = sub("[&]", "and", value)
+			value = value.replace("&", "and")
 			value = sub("[^\\w\\s-]", "", value).strip().lower()
 			value = sub("[-\\s]+", "-", value)
 			return value
@@ -437,8 +441,8 @@ class TVMagazine(TVScreenHelper, Screen):
 		<ePixmap position="0,0" size="220,60" pixmap="{tvs_path}/pics/{res}/logos/TVSpielfilm.png" alphatest="blend" zPosition="13" />
 		<widget source="release" render="Label" position="180,28" size="80,20" font="Regular;18" textBorderColor="#00505050" textBorderWidth="1" foregroundColor="#00ffff00" backgroundColor="#16000000" valign="center" zPosition="12" transparent="1" />
 		<widget source="reviewdate" render="Label" position="270,2" size="720,24" font="Regular;18" foregroundColor="white" backgroundColor="#16000000" halign="center" valign="center" zPosition="12" transparent="1" />
-		<widget name="prefetchpic" position="280,16" size="96,28" alphatest="blend" zPosition="13" />
-		<widget name="prefetchbar" position="290,36" size="76,2" foregroundColor="#ffff00" backgroundColor="#505050" zPosition="14" />
+		<widget name="prefetchpic" position="250,16" size="96,28" alphatest="blend" zPosition="13" />
+		<widget name="prefetchbar" position="260,36" size="76,2" foregroundColor="#ffff00" backgroundColor="#505050" zPosition="14" />
 		<widget name="progressbar" position="450,32" size="430,24" foregroundColor="#203060" backgroundColor="#505050" transparent="1" zPosition="8" />
 		<widget source="progress_txt" render="Label" position="388,34" size="60,20" font="Regular;16" foregroundColor="yellow" backgroundColor="#16000000" transparent="0" halign="center" valign="center" zPosition="9" />
 		<widget source="short_status" render="Label" position="452,34" size="426,20" font="Regular;16" foregroundColor="#ffffff" transparent="1" halign="left" valign="center" wrap="ellipsis" zPosition="9" />
@@ -636,7 +640,7 @@ class TVMagazine(TVScreenHelper, Screen):
 
 	def __init__(self, session):
 		self.session = session
-		self.skin = self.skin.replace("{tvs_path}", tvglobals.PLUGINPATH).replace("{res}", tvglobals.RESOLUTION)
+		self.skin = self.skin.replace(tvglobals.PLACE_HOLDER_1, tvglobals.PLUGINPATH).replace(tvglobals.PLACE_HOLDER_2, tvglobals.RESOLUTION)
 		Screen.__init__(self, session)
 		self.refresh_active, self.refresh_stopped, self.prefetch_active = False, False, False
 		self.refresh_lock = Lock()
@@ -706,22 +710,22 @@ class TVMagazine(TVScreenHelper, Screen):
 		self.column_asset_urls = ["" for _ in range(self.COLUMNS)]
 		self.trailer_assets = {}
 		iconpath = self.ICONPATH
-		self.icon_top = LoadPixmap(cached=True, path=join(iconpath, "top.png"))
-		self.icon_tip = LoadPixmap(cached=True, path=join(iconpath, "tip.png"))
-		self.icon_new = LoadPixmap(cached=True, path=join(iconpath, "new.png"))
-		self.icon_live = LoadPixmap(cached=True, path=join(iconpath, "live.png"))
-		self.icon_time = LoadPixmap(cached=True, path=join(iconpath, "timer.png"))
+		self.icon_top = LoadPixmap(cached=True, path=join(iconpath, tvglobals.PNG_TOP))
+		self.icon_tip = LoadPixmap(cached=True, path=join(iconpath, tvglobals.PNG_TIP))
+		self.icon_new = LoadPixmap(cached=True, path=join(iconpath, tvglobals.PNG_NEW))
+		self.icon_live = LoadPixmap(cached=True, path=join(iconpath, tvglobals.PNG_LIVE))
+		self.icon_time = LoadPixmap(cached=True, path=join(iconpath, tvglobals.PNG_TIMER))
 		self.init_asset_prefetch()
 		self.onLayoutFinish.append(self.layout_finished)
 
 	def layout_finished(self):
 		iconpath = self.ICONPATH
-		for widget, iconfile in [("playpic", "play.png"), ("prefetchpic", "prefetch.png")]:
+		for widget, iconfile in [("playpic", tvglobals.PNG_PLAY), ("prefetchpic", "prefetch.png")]:
 			iconfile = join(iconpath, iconfile)
 			if isfile(iconfile):
 				self[widget].instance.setPixmapFromFile(iconfile)
 			self[widget].hide()
-		playbutton_file = join(iconpath, "playbutton.png")
+		playbutton_file = join(iconpath, tvglobals.PNG_BUTTON)
 		for column in range(self.COLUMNS):
 			if isfile(playbutton_file):
 				self[f"play_button{column}"].instance.setPixmapFromFile(playbutton_file)
@@ -858,11 +862,11 @@ class TVMagazine(TVScreenHelper, Screen):
 				widget = f"picon{column}"
 				picon_file = self.get_picon_file(channel_id)
 				if picon_file:
-					self.call_gui(lambda: self[widget].instance.setPixmapFromFile(picon_file))
+					self.call_gui(lambda widget=widget, picon_file=picon_file: self[widget].instance.setPixmapFromFile(picon_file))
 					self.update_widget(widget, "show")
 				else:
 					self.update_widget(widget, "hide")
-				err_msg, assets = self.get_channel_assets(self.curr_date_dt, channel_id)
+				_, assets = self.get_channel_assets(self.curr_date_dt, channel_id)
 				for asset in assets:
 					if self.refresh_stopped:
 						break
@@ -966,9 +970,8 @@ class TVMagazine(TVScreenHelper, Screen):
 			self.update_zap_state(current)
 			self.update_play_state(current)
 			self["key_info"].setText(self.get_search_db_descs(self.databases))
-		if not self.refresh_active:
-			if current and len(current) > 14:
-				self.request_headline(column, current[1])
+		if not self.refresh_active and current and len(current) > 14:
+			self.request_headline(column, current[1])
 
 	def update_timer_state(self, current):
 		has_timer = False
@@ -1000,12 +1003,11 @@ class TVMagazine(TVScreenHelper, Screen):
 		self["key_blue"].setText("Zap" if self.zap_allowed else "")
 
 	def update_play_state(self, current):
-		if current and len(current) > 14:
-			if self.trailer_assets.get(current[1], ""):  # current[1] = asset_url
-				self.asset_title = current[0]
-				self["playpic"].show()
-				self["key_play"].setText("Trailer abspielen")
-				return
+		if current and len(current) > 14 and self.trailer_assets.get(current[1], ""):  # current[1] is asset_url
+			self.asset_title = current[0]
+			self["playpic"].show()
+			self["key_play"].setText("Trailer abspielen")
+			return
 		self["playpic"].hide()
 		self["key_play"].setText("")
 
@@ -1037,7 +1039,7 @@ class TVMagazine(TVScreenHelper, Screen):
 			current = self[f"menulist{column}"].getCurrent()
 			if current and len(current) > 14 and current[1] == asset_url:
 				self.update_play_state(current)
-		self[f"pictext{column}"].setText(asset.get("title", "{unbekannt}"))
+		self[f"pictext{column}"].setText(asset.get("title", tvglobals.UNKNOWN))
 		timestart_str = asset.get("time_start", "")
 		self[f"pictime{column}"].setText(timestart_str[11:16] if timestart_str else "??:??")
 		if img_url := asset.get("img_url", ""):
@@ -1418,7 +1420,7 @@ class TVFullscreen(TVScreenHelper, Screen):
 		self.curr_date_dt = curr_date_dt  # required...
 		self.prefetch_owner = prefetch_owner
 		self.zap_allowed = zap_allowed
-		self.skin = self.skin.replace("{tvs_path}", tvglobals.PLUGINPATH).replace("{res}", tvglobals.RESOLUTION)
+		self.skin = self.skin.replace(tvglobals.PLACE_HOLDER_1, tvglobals.PLUGINPATH).replace(tvglobals.PLACE_HOLDER_2, tvglobals.RESOLUTION)
 		Screen.__init__(self, session)
 		self.IMPORTDICT = self.read_imported_file()  # load imported channel data
 		self.asset_title, self.timestartend_str, self.span_starts_str = "", "", ""
@@ -1470,8 +1472,8 @@ class TVFullscreen(TVScreenHelper, Screen):
 	def layout_finished(self):
 		iconpath = self.ICONPATH
 		for widget, iconfile in [
-				("playpic", "play.png"), ("playbutton", "playbutton.png"), ("is_top", "top.png"), ("is_new", "new.png"),
-				("is_tip", "tip.png"), ("is_live", "live.png"), ("has_timer", "timer.png"), ("is_imdb", "imdb.png"), ("is_tmdb", "tmdb.png")
+				("playpic", tvglobals.PNG_PLAY), ("playbutton", tvglobals.PNG_BUTTON), ("is_top", tvglobals.PNG_TOP), ("is_new", tvglobals.PNG_NEW),
+				("is_tip", tvglobals.PNG_TIP), ("is_live", tvglobals.PNG_LIVE), ("has_timer", tvglobals.PNG_TIMER), ("is_imdb", "imdb.png"), ("is_tmdb", "tmdb.png")
 			]:
 			iconfile = join(iconpath, iconfile)
 			if isfile(iconfile):
@@ -1532,7 +1534,7 @@ class TVTipsBox(Screen, tvglobals):
 	"""
 
 	def __init__(self, session):
-		self.skin = self.skin.replace("{tvs_path}", tvglobals.PLUGINPATH).replace("{res}", tvglobals.RESOLUTION)
+		self.skin = self.skin.replace(tvglobals.PLACE_HOLDER_1, tvglobals.PLUGINPATH).replace(tvglobals.PLACE_HOLDER_2, tvglobals.RESOLUTION)
 		Screen.__init__(self, session)
 		for widget in ["headline", "title", "time_infos", "genre", "channel_name", "imdb_rating",
 						"category", "imdb_rating", "editorial", "conclusion"]:
@@ -1686,8 +1688,8 @@ class TVOverview(TVScreenHelper, Screen):
 		<ePixmap position="0,0" size="240,60" pixmap="{tvs_path}/pics/{res}/logos/TVSpielfilm.png" alphatest="blend" zPosition="13" />
 		<widget source="release" render="Label" position="180,28" size="80,20" font="Regular;18" textBorderColor="#00505050" textBorderWidth="1" foregroundColor="#ffff00" backgroundColor="#16000000" valign="center" zPosition="12" transparent="1" />
 		<widget source="reviewdate" render="Label" position="0,2" size="1260,30" font="Regular;20" foregroundColor="white" backgroundColor="#16000000" halign="center" valign="center" zPosition="12" transparent="1" />
-		<widget name="prefetchpic" position="280,16" size="96,28" alphatest="blend" zPosition="13" />
-		<widget name="prefetchbar" position="290,36" size="76,2" foregroundColor="#ffff00" backgroundColor="#505050" zPosition="14" />
+		<widget name="prefetchpic" position="250,16" size="96,28" alphatest="blend" zPosition="13" />
+		<widget name="prefetchbar" position="260,36" size="76,2" foregroundColor="#ffff00" backgroundColor="#505050" zPosition="14" />
 		<widget name="progressbar" position="450,32" size="430,24" foregroundColor="#203060" backgroundColor="#505050" transparent="1" zPosition="8" />
 		<widget source="progress_txt" render="Label" position="388,34" size="60,20" font="Regular;16" foregroundColor="yellow" backgroundColor="#16000000" transparent="0" halign="center" valign="center" zPosition="9" />
 		<widget source="short_status" render="Label" position="452,34" size="426,20" font="Regular;16" foregroundColor="#ffffff" transparent="1" halign="left" valign="center" wrap="ellipsis" zPosition="9" />
@@ -1794,7 +1796,7 @@ class TVOverview(TVScreenHelper, Screen):
 		self.userspan = userspan
 		(self.span_starts_str, self.time_code), self.spandurance_ts = userspan
 		self.single_channel_id = single_channel_id
-		self.skin = self.skin.replace("{tvs_path}", tvglobals.PLUGINPATH).replace("{res}", tvglobals.RESOLUTION)
+		self.skin = self.skin.replace(tvglobals.PLACE_HOLDER_1, tvglobals.PLUGINPATH).replace(tvglobals.PLACE_HOLDER_2, tvglobals.RESOLUTION)
 		Screen.__init__(self, session)
 		self.tvinfobox = session.instantiateDialog(TVInfoBox)
 		self.filterindex = int(config.plugins.tvspielfilm.defaultfilter.value)
@@ -1851,11 +1853,11 @@ class TVOverview(TVScreenHelper, Screen):
 		}, -1)
 		self.IMPORTDICT = self.read_imported_file()  # load imported channel data
 		iconpath = self.ICONPATH
-		self.icon_top = LoadPixmap(cached=True, path=join(iconpath, "top.png"))
-		self.icon_tip = LoadPixmap(cached=True, path=join(iconpath, "tip.png"))
-		self.icon_new = LoadPixmap(cached=True, path=join(iconpath, "new.png"))
-		self.icon_live = LoadPixmap(cached=True, path=join(iconpath, "live.png"))
-		self.icon_time = LoadPixmap(cached=True, path=join(iconpath, "timer.png"))
+		self.icon_top = LoadPixmap(cached=True, path=join(iconpath, tvglobals.PNG_TOP))
+		self.icon_tip = LoadPixmap(cached=True, path=join(iconpath, tvglobals.PNG_TIP))
+		self.icon_new = LoadPixmap(cached=True, path=join(iconpath, tvglobals.PNG_NEW))
+		self.icon_live = LoadPixmap(cached=True, path=join(iconpath, tvglobals.PNG_LIVE))
+		self.icon_time = LoadPixmap(cached=True, path=join(iconpath, tvglobals.PNG_TIMER))
 		self.init_asset_prefetch()
 		self.onLayoutFinish.append(self.layout_finished)
 
@@ -1863,9 +1865,9 @@ class TVOverview(TVScreenHelper, Screen):
 		self["key_red"].setText(f"Filter: {self.filtersettings[self.filterindex][0][0].replace('Unterhaltung', 'Unterhalt.')}")
 		iconpath = self.ICONPATH
 		for widget, iconfile in [
-			("prefetchpic", "prefetch.png"), ("is_top", "top.png"), ("is_new", "new.png"), ("is_tip", "tip.png"),
-			("is_live", "live.png"), ("has_timer", "timer.png"), ("is_imdb", "imdb.png"), ("is_tmdb", "tmdb.png"),
-			("playpic", "play.png"), ("playbutton", "playbutton.png")
+			("prefetchpic", "prefetch.png"), ("is_top", tvglobals.PNG_TOP), ("is_new", tvglobals.PNG_NEW), ("is_tip", tvglobals.PNG_TIP),
+			("is_live", tvglobals.PNG_LIVE), ("has_timer", tvglobals.PNG_TIMER), ("is_imdb", "imdb.png"), ("is_tmdb", "tmdb.png"),
+			("playpic", tvglobals.PNG_PLAY), ("playbutton", tvglobals.PNG_BUTTON)
 			]:
 			iconfile = join(iconpath, iconfile)
 			if isfile(iconfile):
@@ -1892,7 +1894,7 @@ class TVOverview(TVScreenHelper, Screen):
 		self.update_widget("progressbar", "setValue", 0)
 		self.update_widget("progress_txt", "setText", f"1/{self.len_import_dict}" if self.time_code == 'now' else "1/1")
 		if self.single_channel_id:  # 'singleChannel' means 'the entire day' from 05:00h to 05:00h next morning
-			self.channel_name = import_dict.get(self.single_channel_id, ["", "{unbekannt}"])[1]
+			self.channel_name = import_dict.get(self.single_channel_id, ["", tvglobals.UNKNOWN])[1]
 		self.assets_count, self.all_images_count = 0, 0
 		self.skin_dicts, self.skin_list = [], []
 		span_starts_dt, span_ends_dt = self.get_startsends_dt(self.curr_date_dt, self.span_starts_str, self.spandurance_ts, self.single_channel_id, self.time_code)
@@ -1919,11 +1921,13 @@ class TVOverview(TVScreenHelper, Screen):
 					assets.extend(channel_assets)
 					work_done += 1
 					self.set_progress_values(1, (f"Sender: '{channel_info[1]}'", work_done, f"{work_done}/{work_total}"))
+					self.create_skin_list(channel_assets, span_starts_dt, span_ends_dt, append=True)
+					self.call_gui(self.refresh_skin_list)
 				if err_msg or self.load_all_epgstop:
 					break
 		if self.load_all_epgstop:
 			print(f"[{self.MODULE_NAME}] TVS-EPG download was stopped on user demand.")
-		else:
+		elif self.single_channel_id:
 			self.create_skin_list(assets, span_starts_dt, span_ends_dt)  # build the skin list in the worker
 		self.call_gui(self.refresh_skin_list)
 		self.call_gui(self.set_longstatus)
@@ -1966,8 +1970,8 @@ class TVOverview(TVScreenHelper, Screen):
 				reviewdate = f"{weekday} {span_starts_dt.strftime('%d.%m.%Y')} | {corr_day_delta:+} Tag(e) | {span_starts_str} - {span_ends_str} Uhr"
 		self["reviewdate"].setText(reviewdate)
 
-	def create_skin_list(self, assets, span_starts_dt, span_ends_dt):
-			skin_dicts = []
+	def create_skin_list(self, assets, span_starts_dt, span_ends_dt, append=False):
+			skin_dicts = list(self.skin_dicts) if append else []
 			import_dict = self.IMPORTDICT.keys()
 			cat_filters = {value: key for key, value in tvspassets.cat_filters.items()}  # swap dict
 			for asset in assets:
@@ -1994,7 +1998,7 @@ class TVOverview(TVScreenHelper, Screen):
 					title = asset.get("title", "")
 					genre = asset.get("genre", "")  # e.g. 'Katastrophenaction'
 					timespan_ts = (int(timestart_dt.timestamp()), int(timeend_dt.timestamp()))
-					channel_name = asset.get("channel_name", "") if config.plugins.tvspielfilm.channel_name.value else self.IMPORTDICT.get(channel_id, ["", "{unbekannt}"])[1]
+					channel_name = asset.get("channel_name", "") if config.plugins.tvspielfilm.channel_name.value else self.IMPORTDICT.get(channel_id, ["", tvglobals.UNKNOWN])[1]
 					info = " | ".join(filter(None, [genre, cat_filters.get(category, ""), f"{asset.get('country_year', '')}"]))
 					thumb_id_numeric = asset.get("thumb_id_numeric", 0)
 					is_top = asset.get("is_top", False)
@@ -2013,7 +2017,7 @@ class TVOverview(TVScreenHelper, Screen):
 		len_skin_dicts = len(self.skin_dicts)
 		msg = f"{len_skin_dicts} Einträge"
 		if self.single_channel_id:  # singleChannel means 'the entire day' from 05:00h to 05:00h next morning
-			channel_name = self.channel_name if config.plugins.tvspielfilm.channel_name.value else self.IMPORTDICT.get(self.single_channel_id, ["", "{unbekannt}"])[1]
+			channel_name = self.channel_name if config.plugins.tvspielfilm.channel_name.value else self.IMPORTDICT.get(self.single_channel_id, ["", tvglobals.UNKNOWN])[1]
 			msg += f" im Sender '{channel_name}' gefunden."
 		else:
 			msg += f" in insgesamt {self.len_import_dict} Sendern gefunden."
@@ -2218,7 +2222,7 @@ class TVMain(TVScreenHelper, Screen):
 
 	def __init__(self, session):
 		self.session = session
-		self.skin = self.skin.replace("{tvs_path}", tvglobals.PLUGINPATH).replace("{res}", tvglobals.RESOLUTION)
+		self.skin = self.skin.replace(tvglobals.PLACE_HOLDER_1, tvglobals.PLUGINPATH).replace(tvglobals.PLACE_HOLDER_2, tvglobals.RESOLUTION)
 		Screen.__init__(self, session)
 		self.tvupdate = session.instantiateDialog(TVUpdate)
 		self.tvinfobox = session.instantiateDialog(TVInfoBox)
@@ -2255,7 +2259,7 @@ class TVMain(TVScreenHelper, Screen):
 		self.onShown.append(self.layout_finished)
 
 	def layout_finished(self):
-		err_msg, outdated = self.check_outdated_structure()
+		_, outdated = self.check_outdated_structure()
 		if outdated:
 			self.remove_cache_paths()
 			msgtext = "Aufgrund einer neuen Datenstruktur wurde der\nTVS-EPG Zwischenspeicher (=Cache) gelöscht!\n\nMöchten Sie jetzt ein neues TVS-EPG Datenupdate durchführen?"
@@ -2267,8 +2271,8 @@ class TVMain(TVScreenHelper, Screen):
 			self.tvinfobox.show_dialog("Die Sender-Zuweisungstabelle\n'/etc/enigma2/tvspielfilm/tvs_mapping.txt'\nwurde aktualisiert.", 5000)
 		iconpath = self.ICONPATH
 		for widget, iconfile in [
-				("is_top", "top.png"), ("is_tip", "tip.png"), ("is_new", "new.png"),
-				("is_live", "live.png"), ("has_timer", "timer.png")
+				("is_top", tvglobals.PNG_TOP), ("is_tip", tvglobals.PNG_TIP), ("is_new", tvglobals.PNG_NEW),
+				("is_live", tvglobals.PNG_LIVE), ("has_timer", tvglobals.PNG_TIMER)
 			]:
 			iconfile = join(iconpath, iconfile)
 			if isfile(iconfile):
@@ -2570,7 +2574,7 @@ class TVMain(TVScreenHelper, Screen):
 				title = tip_dict.get("title", "")
 				timeinfos = tip_dict.get("time_infos", "")
 				genre = tip_dict.get("genre", "")  # e.g. 'Katastrophenaction'
-				channel_name = tip_dict.get("channel_nname", "") if config.plugins.tvspielfilm.channel_name.value else self.IMPORTDICT.get(channel_id, ["", "{unbekannt}"])[1]
+				channel_name = tip_dict.get("channel_nname", "") if config.plugins.tvspielfilm.channel_name.value else self.IMPORTDICT.get(channel_id, ["", tvglobals.UNKNOWN])[1]
 				thumb_id_numeric = tip_dict.get("thumb_id_numeric", 0)
 				is_tip = tip_dict.get("is_tip", False)
 				is_top = tip_dict.get("is_top", False)
@@ -2739,7 +2743,7 @@ class TVSelectChannelCategory(TVScreenHelper, Screen):
 
 	def __init__(self, session):
 		self.session = session
-		self.skin = self.skin.replace("{tvs_path}", tvglobals.PLUGINPATH).replace("{res}", tvglobals.RESOLUTION)
+		self.skin = self.skin.replace(tvglobals.PLACE_HOLDER_1, tvglobals.PLUGINPATH).replace(tvglobals.PLACE_HOLDER_2, tvglobals.RESOLUTION)
 		Screen.__init__(self, session)
 		self.channels, self.categories, self.channel_dicts = [], [], []
 		self.category_index, self.channel_index = 0, 0
@@ -2761,7 +2765,7 @@ class TVSelectChannelCategory(TVScreenHelper, Screen):
 	def create_channeldicts(self):
 		channel_dicts = []
 		for channel_dict in tvspchannels.parse_channels():  # add channel_names to dict
-			channel_dict["channel_name"] = self.IMPORTDICT.get(channel_dict["channel_id"], ["", "{unbekannt}"])[1]
+			channel_dict["channel_name"] = self.IMPORTDICT.get(channel_dict["channel_id"], ["", tvglobals.UNKNOWN])[1]
 			channel_dicts.append(channel_dict)
 		self.channel_dicts = channel_dicts
 		self.channel_loaded = True
@@ -2843,7 +2847,7 @@ class TVImport(TVScreenHelper, Screen):
 
 	def __init__(self, session):
 		self.session = session
-		self.skin = self.skin.replace("{tvs_path}", tvglobals.PLUGINPATH).replace("{res}", tvglobals.RESOLUTION)
+		self.skin = self.skin.replace(tvglobals.PLACE_HOLDER_1, tvglobals.PLUGINPATH).replace(tvglobals.PLACE_HOLDER_2, tvglobals.RESOLUTION)
 		Screen.__init__(self, session)
 		self.tvinfobox = session.instantiateDialog(TVInfoBox)
 		self.maplist, self.totaldupes, self.totalimport = [], [], []
@@ -2858,7 +2862,7 @@ class TVImport(TVScreenHelper, Screen):
 			"blue": self.key_blue
 			}, -1)
 		if self.create_cache_paths():
-			self.exit()
+			self.key_exit()
 		if self.update_mappingfile():
 			self.tvinfobox.show_dialog("Die Sender-Zuweisungstabelle\n'/etc/enigma2/tvspielfilm/tvs_mapping.txt'\nwurde aktualisiert.", 5000)
 		self.maplist = self.read_mappinglist()
@@ -3113,14 +3117,14 @@ class TVChannelselection(Screen, tvglobals):
 
 	def __init__(self, session, totalimport):
 		self.totalimport = totalimport
-		self.skin = self.skin.replace("{tvs_path}", tvglobals.PLUGINPATH).replace("{res}", tvglobals.RESOLUTION)
+		self.skin = self.skin.replace(tvglobals.PLACE_HOLDER_1, tvglobals.PLUGINPATH).replace(tvglobals.PLACE_HOLDER_2, tvglobals.RESOLUTION)
 		Screen.__init__(self, session)
 		self.tvinfobox = session.instantiateDialog(TVInfoBox)
 		self.channellist = []
 		self.deselect = True
 		self["release"] = StaticText(tvglobals.RELEASE)
 		self["channel_list"] = List()
-		self["key_red"] = StaticText("Alle abwählen")
+		self["key_red"] = StaticText(tvglobals.DESELECT)
 		self["key_green"] = StaticText("Übernehmen")
 		self['actions'] = ActionMap(["OkCancelActions", "ColorActions"], {
 			"ok": self.key_ok,
@@ -3154,7 +3158,7 @@ class TVChannelselection(Screen, tvglobals):
 			else:
 				for index in range(len(self.channellist)):
 					self.channellist[index][1] = True
-				self["key_red"].setText("Alle abwählen")
+				self["key_red"].setText(tvglobals.DESELECT)
 		self.deselect = not self.deselect
 		self.update_channellist()
 
@@ -3186,9 +3190,9 @@ class TVSetup(TVScreenHelper, Setup):
 			self.session.openWithCallback(self.key_select_cb1, TVSettingsLocationBox, curr_dir=config.plugins.tvspielfilm.cache_path.value)
 			return
 		if self.getCurrentItem() == config.plugins.tvspielfilm.piconpath:
-			self.session.openWithCallback(self.key_select_cb1, TVSettingsLocationBox, curr_dir=config.plugins.tvspielfilm.piconpath.value)
+			self.session.openWithCallback(self.key_select_cb2, TVSettingsLocationBox, curr_dir=config.plugins.tvspielfilm.piconpath.value)
 			return
-		Setup.key_select(self)
+		super().keySelect()
 
 	def key_select_cb1(self, path):
 		if path is not None:
@@ -3238,7 +3242,7 @@ class TVFilterselection(Screen):
 	"""
 
 	def __init__(self, session):
-		self.skin = self.skin.replace("{tvs_path}", tvglobals.PLUGINPATH).replace("{res}", tvglobals.RESOLUTION)
+		self.skin = self.skin.replace(tvglobals.PLACE_HOLDER_1, tvglobals.PLUGINPATH).replace(tvglobals.PLACE_HOLDER_2, tvglobals.RESOLUTION)
 		Screen.__init__(self, session)
 		self.tvinfobox = session.instantiateDialog(TVInfoBox)
 		self.defaultfilter = int(config.plugins.tvspielfilm.defaultfilter.value)
@@ -3246,7 +3250,7 @@ class TVFilterselection(Screen):
 		self.deselect = True
 		self["release"] = StaticText(tvglobals.RELEASE)
 		self["filter_list"] = List()
-		self["key_red"] = StaticText("Alle abwählen")
+		self["key_red"] = StaticText(tvglobals.DESELECT)
 		self["key_green"] = StaticText("Übernehmen")
 		self["key_yellow"] = StaticText("Startfilter setzen")
 		self['actions'] = ActionMap(["OkCancelActions", "ColorActions"], {
@@ -3282,7 +3286,7 @@ class TVFilterselection(Screen):
 			else:
 				for index in range(len(self.filtersettings)):
 					self.filtersettings[index][1] = True
-				self["key_red"].setText("Alle abwählen")
+				self["key_red"].setText(tvglobals.DESELECT)
 		self.deselect = not self.deselect
 		self.update_skin_list()
 

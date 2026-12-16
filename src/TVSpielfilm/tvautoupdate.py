@@ -93,6 +93,9 @@ class TVAutoUpdate(TVCoreHelper):
 						self.cache_channel_details(channel_assets, channel_id)
 				if tvglobals.AUTOUPDATESTOP:
 					break
+			if gui_output:
+				gui_output.set_progress_values(0, ("", 0, ""))
+				gui_output.set_progress_values(1, ("", 0, ""))
 			succeeded = not tvglobals.AUTOUPDATESTOP
 		except Exception as err:
 			from traceback import print_exc
