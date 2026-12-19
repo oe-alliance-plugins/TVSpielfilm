@@ -19,7 +19,8 @@ from re import findall
 from shutil import copy, rmtree
 from contextlib import suppress
 from threading import Event, Lock
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 from PIL import Image
 
 # ENIGMA IMPORTS
@@ -43,7 +44,7 @@ class _SingleFlight:
 	def __init__(self):
 		self.event = Event()
 		self.result: Any = None
-		self.error: Optional[BaseException] = None
+		self.error: BaseException | None = None
 
 
 class TVCoreHelper(tvglobals):
@@ -92,7 +93,7 @@ class TVCoreHelper(tvglobals):
 				timerxml = open(e2timer).read()
 			except OSError as err_msg:
 				print(f"[{self.MODULE_NAME}] ERROR in class 'TVCoreHelper:get_timer_list': {err_msg}!")
-			timers = findall(r'<timer begin="(.*?)" end=".*?" serviceref="(.*?)"', timerxml)
+			timers = findall(r'<timer begin="([^"]*)" end="[^"]*" serviceref="([^"]*)"', timerxml)
 			for timer in timers:
 				start = int(timer[0]) + int(config.recording.margin_before.value) * 60
 				day = datetime.fromtimestamp(start).strftime("%F")
@@ -191,7 +192,7 @@ class TVCoreHelper(tvglobals):
 			]
 		return [(STARTTIMES[userconfig[0]], userconfig[1]) for index, userconfig in enumerate(userconfigs) if use_userconfigs[index]]
 
-	def possible_search_dbs(self, asset, longtext=False):
+	def possible_search_dbs(self, asset):
 		databases = 0
 		if asset:
 			self.curr_imdb_id = asset.get("imdb_id", "")
@@ -229,10 +230,9 @@ class TVCoreHelper(tvglobals):
 		return span_starts_dt, span_ends_dt
 
 	def create_cache_subpath(self, filepath):
-		subpath, filename = split(filepath)
+		subpath, _ = split(filepath)  # _ is filename
 		if not isdir(subpath):
 			makedirs(subpath, exist_ok=True)
-		return
 
 	def assets_filepath(self, span_starts_dt, time_code):
 		if time_code == "now":
@@ -272,7 +272,7 @@ class TVCoreHelper(tvglobals):
 		err_msg, asset, cached_asset = "", {}, {}
 		filepath = self.single_asset_filename(asset_url)
 		if filepath and isfile(filepath):
-			err_msg, tvs_version, cached_asset = self.load_jsonlist(filepath)
+			err_msg, _, cached_asset = self.load_jsonlist(filepath)  # _ is tvs_version
 			if not err_msg and cached_asset.get("image_parser_version") == tvspassets.IMAGE_PARSER_VERSION:
 				return err_msg, cached_asset
 		err_msg, asset = tvspassets.parse_single_asset(asset_url)
@@ -327,7 +327,7 @@ class TVCoreHelper(tvglobals):
 			server_day = self.get_tvs_server_day(curr_date_dt)
 			filepath = self.channel_assets_filepath(curr_date_dt, channel_id)
 			if not force_refresh and filepath and isfile(filepath):
-				err_msg, tvs_version, channel_assets = self.load_jsonlist(filepath)
+				err_msg, _, channel_assets = self.load_jsonlist(filepath)  # _ is tvs_version
 				return err_msg, channel_assets
 			err_msg, channel_assets = tvspassets.parse_channel_page(channel_id, server_day, "day")
 			if not err_msg and channel_assets:

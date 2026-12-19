@@ -33,6 +33,7 @@ from twisted.web.iweb import IAgent
 
 class TVSparserGlobals:
 	MODULE_NAME = __name__.split(".")[-1]
+	MODULE_MAIN = "[__main__] "
 	WEBURL = bytes.fromhex("68747470733a2f2f6d2e7476737069656c66696c6d2e64653"[:-1]).decode()
 	WEBACCESS = None
 	USERAGENT = choice([
@@ -45,6 +46,8 @@ class TVSparserGlobals:
 			"Mozilla/5.0 (Mozilla/5.0 (Macintosh; Intel Mac OS X 15_0_1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.6668.89 Safari/537.36)"
 			])
 	LINES_PER_PAGE = 20  # fallback value
+	REGEX_TITLE = r'title="(.*?)"'
+	REGEX_ELEMENT = r'"pageElementCreative":"(.*?)"'
 
 
 tvspglobals = TVSparserGlobals()
@@ -94,7 +97,7 @@ class TVSparserHelper:
 				err_msg = f"Website access ERROR, HTTP status code: {code}"
 		except Exception as error:
 			err_msg = str(error)
-			print(f"[{tvspglobals.MODULE_NAME}] ERROR in class 'TVcoreHelper:get_html_data': {err_msg}".replace("[__main__] ", ""))
+			print(f"[{tvspglobals.MODULE_NAME}] ERROR in class 'TVcoreHelper:get_html_data': {err_msg}".replace(tvspglobals.MODULE_MAIN, ""))
 		return err_msg, htmldata
 
 	def get_binary_data(self, url, timeout=(3.05, 6)):
@@ -110,7 +113,7 @@ class TVSparserHelper:
 				response.close()
 		except Exception as error:
 			err_msg = str(error)
-			print(f"[{tvspglobals.MODULE_NAME}] ERROR in class 'tvsphelper:get_binary_data': {url} - binary data could not be downloaded: {err_msg}".replace("[__main__] ", ""))
+			print(f"[{tvspglobals.MODULE_NAME}] ERROR in class 'tvsphelper:get_binary_data': {url} - binary data could not be downloaded: {err_msg}".replace(tvspglobals.MODULE_MAIN, ""))
 		return err_msg, binary
 
 	def search_value(self, regex, text, fallback="", flags=None):
@@ -126,7 +129,7 @@ class TVSparserTips:
 		url = f"{tvspglobals.WEBURL}/tv-tipps/"
 		err_msg, htmldata = tvsphelper.get_html_data(url)
 		if err_msg:
-			print(f"[{tvspglobals.MODULE_NAME}] ERROR in class 'TVSparserTips:parse_tips': {err_msg}".replace("[__main__] ", ""))
+			print(f"[{tvspglobals.MODULE_NAME}] ERROR in class 'TVSparserTips:parse_tips': {err_msg}".replace(tvspglobals.MODULE_MAIN, ""))
 			return err_msg, ""
 		extract = htmldata[htmldata.find('title="Spielfilme"'):]
 		extract = extract[:extract.find('title="Top-bewertete Spielfilme"')]
@@ -134,7 +137,7 @@ class TVSparserTips:
 		for entry in findall('<a href=(.*?)</a>', extract, S):
 			entry = f"<a href={entry}</a>"  # add search patterns
 			if tip_id := tvsphelper.search_value(r'data-id="BC(.*?)"', entry):
-				title = unescape(tvsphelper.search_value(r'title="(.*?)"', entry))
+				title = unescape(tvsphelper.search_value(tvspglobals.REGEX_TITLE, entry))
 				genre = tvsphelper.search_value(r'<span class="detail-genre">(.*?)</span>', entry)  # e.g. 'Katastrophenaction'
 				category = tvsphelper.search_value(r'<span class="tips-teaser__top__category">(.*?)</span>', entry)  # e.g. 'SP' for 'Spielfilm'
 				intro = tvsphelper.search_value(r'<div class="tips-teaser__bottom__intro">(.*?)</div>', entry)  # e.g. 'heute | 20:15 | ZDF'
@@ -181,7 +184,7 @@ class TVSparserChannels:
 		url = f"{tvspglobals.WEBURL}{bytes.fromhex('2f73656e6465722ff'[:-1]).decode()}"
 		err_msg, htmldata = tvsphelper.get_html_data(url)
 		if err_msg:
-			print(f"[{tvspglobals.MODULE_NAME}] ERROR in class 'TVSparserChannels:parse_channels': {err_msg}".replace("[__main__] ", ""))
+			print(f"[{tvspglobals.MODULE_NAME}] ERROR in class 'TVSparserChannels:parse_channels': {err_msg}".replace(tvspglobals.MODULE_MAIN, ""))
 			return []
 		extract = htmldata[htmldata.find('<div class="channel-filter__channels-search">'):]
 		extract = extract[:extract.find('<div class="channel-filter__submit"')]
@@ -219,9 +222,9 @@ class TVSparserAssets:
 		for channel_id in channel_ids:
 			err_msg, assets_dicts = self.parse_channel_page(channel_id, curr_date_dt, time_code)
 			if err_msg:
-				print(f"[{tvspglobals.MODULE_NAME}] Error when parsing channel '{channel_id}': {err_msg}".replace("[__main__] ", "").replace("[__main__] ", ""))
+				print(f"[{tvspglobals.MODULE_NAME}] Error when parsing channel '{channel_id}': {err_msg}".replace(tvspglobals.MODULE_MAIN, "").replace(tvspglobals.MODULE_MAIN, ""))
 			else:
-				print(f"[{tvspglobals.MODULE_NAME}] Successfully parsed channel '{channel_id}'".replace("[__main__] ", "").replace("[__main__] ", ""))
+				print(f"[{tvspglobals.MODULE_NAME}] Successfully parsed channel '{channel_id}'".replace(tvspglobals.MODULE_MAIN, "").replace(tvspglobals.MODULE_MAIN, ""))
 				pages_list += assets_dicts
 		return pages_list
 
@@ -253,7 +256,7 @@ class TVSparserAssets:
 					}
 			err_msg, htmldata = tvsphelper.get_html_data(url, params)
 			if err_msg:
-				print(f"[{tvspglobals.MODULE_NAME}] ERROR in class 'TVSparserAssets:parse_channel_page': {err_msg}".replace("[__main__] ", ""))
+				print(f"[{tvspglobals.MODULE_NAME}] ERROR in class 'TVSparserAssets:parse_channel_page': {err_msg}".replace(tvspglobals.MODULE_MAIN, ""))
 				return err_msg, []
 			limit = 5 if time_code == "now" else 0  # 'Jetzt im TV' needs only the first 5 assets per channel
 			extract = htmldata[htmldata.find('<div class="row component tv-tip-list">'):]
@@ -269,7 +272,7 @@ class TVSparserAssets:
 				set_asset_key("country_year", genretime[0].upper())  # e.g. 'SP' for 'Spielfilm'
 				set_asset_key("genre", genretime[1] if len(genretime) > 1 else "")  # e.g. 'Katastrophenaction'
 				itholder = tvsphelper.search_value(r'<div class="image-text-holder">(.*?)</a>', entry, flags=S)
-				page_element = tvsphelper.search_value(r'"pageElementCreative":"(.*?)"', itholder, "", flags=S).split("|") if tvsphelper.search_value(r'"pageElementCreative":"(.*?)"', itholder, "", flags=S) else []
+				page_element = tvsphelper.search_value(tvspglobals.REGEX_ELEMENT, itholder, "", flags=S).split("|") if tvsphelper.search_value(tvspglobals.REGEX_ELEMENT, itholder, "", flags=S) else []
 				channel_id = page_element[1].lower() if len(page_element) > 1 else ""
 				set_asset_key("category", page_element[2].upper() if len(page_element) > 2 else "")
 				thumb_id_numeric = tvsphelper.search_value(r'<span class="listing-icon rating-(.*?)"></span>', itholder, "0")
@@ -318,7 +321,7 @@ class TVSparserAssets:
 				trailer_dicts = loads(body).get("result", {}).get("videoRenditions", {})
 				return trailer_dicts[0].get("src", "") if trailer_dicts else ""
 			else:
-				print(f"[{tvspglobals.MODULE_NAME}] API server access ERROR, response code: {code}".replace("[__main__] ", ""))
+				print(f"[{tvspglobals.MODULE_NAME}] API server access ERROR, response code: {code}".replace(tvspglobals.MODULE_MAIN, ""))
 		except Exception as error:
 			err_msg = str(error)
 			print(f"[{tvspglobals.MODULE_NAME}] ERROR in class 'TVSparserAssets:resolve_trailer_url': {err_msg}")
@@ -331,7 +334,7 @@ class TVSparserAssets:
 
 		err_msg, htmldata = tvsphelper.get_html_data(asset_url)
 		if err_msg:
-			print(f"[{tvspglobals.MODULE_NAME}] ERROR in class 'TVSparserAssets:parse_single_asset': {err_msg}".replace("[__main__] ", ""))
+			print(f"[{tvspglobals.MODULE_NAME}] ERROR in class 'TVSparserAssets:parse_single_asset': {err_msg}".replace(tvspglobals.MODULE_MAIN, ""))
 			return err_msg, {}
 		extract = htmldata[htmldata.find('<div id="livetv-block"></div>'):]
 		extract = extract[:extract.find(' <div class="tips-teaser__bottom-container"  >')]
@@ -362,7 +365,7 @@ class TVSparserAssets:
 			time_start_ts = int(datetime.combine(datetime.strptime(f"{daydate}{now_dt.year}", '%d.%m.%Y'), start_hour_min).timestamp()) if start_hour_min else ""
 			time_end_ts = int(datetime.combine(datetime.strptime(f"{daydate}{now_dt.year}", '%d.%m.%Y'), end_hour_min).timestamp()) if end_hour_min else ""
 		channel_name = tvsphelper.search_value(r'class="button button--secondary js-track-link"\s*title="Tagesprogramm von (.*?)"', extract, "", flags=S)
-		channel_id = tvsphelper.search_value(r'"pageElementCreative":"(.*?)"', extract).upper().replace("N\\/A", "").lower()
+		channel_id = tvsphelper.search_value(tvspglobals.REGEX_ELEMENT, extract).upper().replace("N\\/A", "").lower()
 		img_url = ""
 		for index, regex in enumerate(  # try some alternatives
 			(
@@ -396,7 +399,7 @@ class TVSparserAssets:
 		crewdict["crew"] = {}
 		for crew in crewblock:
 			role = unescape(crew[0].strip())
-			name = unescape(tvsphelper.search_value(r'title="(.*?)"', crew[1])) or unescape(crew[1].strip())
+			name = unescape(tvsphelper.search_value(tvspglobals.REGEX_TITLE, crew[1])) or unescape(crew[1].strip())
 			namelist = crewdict.get(role, [])
 			namelist.append(name)
 			crewdict["crew"][role] = namelist
@@ -406,7 +409,7 @@ class TVSparserAssets:
 		castdict["cast"] = {}
 		for casting in castblock:
 			role = unescape(casting[0].strip())
-			name = unescape(tvsphelper.search_value(r'title="(.*?)"', casting[1])) or unescape(casting[1].strip())
+			name = unescape(tvsphelper.search_value(tvspglobals.REGEX_TITLE, casting[1])) or unescape(casting[1].strip())
 			namelist = castdict.get(role, [])
 			namelist.append(name)
 			castdict["cast"][role] = namelist

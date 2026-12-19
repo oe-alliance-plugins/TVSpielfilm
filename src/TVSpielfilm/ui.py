@@ -2931,11 +2931,11 @@ class TVImport(TVScreenHelper, Screen):
 					self.session.open(MessageBox, "Die Senderauswahl passt nicht zur Importliste. Bitte wiederhole den Import.", type=MessageBox.TYPE_ERROR)
 					return
 				if self.totalimport:
-					importedChannels = []
-					for (serviceRef, (channelId, serviceName)), selection in zip(self.totalimport, answer[1]):
+					imported_channels = []
+					for (service_ref, (channel_id, service_name)), selection in zip(self.totalimport, answer[1]):
 						if selection[1]:
-							importedChannels.append((channelId, (serviceRef, serviceName)))
-					write_dict_file(self.IMPORTFILE, importedChannels, "Fehler in 'weiteres Bouquet'")
+							imported_channels.append((channel_id, (service_ref, service_name)))
+					write_dict_file(self.IMPORTFILE, imported_channels, "Fehler in 'weiteres Bouquet'")
 				if self.totalsupp:
 					supported_channels = []
 					for index, channel in enumerate(self.totalsupp):

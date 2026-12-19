@@ -89,6 +89,8 @@ def autostart(reason, **kwargs):
 
 
 def Plugins(**kwargs):
+	prime_time = "TV Spielfilm - Primetime 20:15"
+	now_on_tv = "TV Spielfilm - Jetzt im TV"
 	pd_list = [
 		PluginDescriptor(name="TV Spielfilm", icon=f"pics/{tvglobals.RESOLUTION}/logos/plugin.png", description="Elektronische Programmzeitschrift mit umfangreichen Zusatzinfos", where=PluginDescriptor.WHERE_PLUGINMENU, fnc=main),
 		PluginDescriptor(where=PluginDescriptor.WHERE_SESSIONSTART, needsRestart=True, fnc=sessionstart),
@@ -96,24 +98,24 @@ def Plugins(**kwargs):
 		]
 	primetime = config.plugins.tvspielfilm.primetime.value
 	if primetime & 1:
-		pd_list.append(PluginDescriptor(name="TV Spielfilm - Primetime 20:15", where=PluginDescriptor.WHERE_EXTENSIONSMENU, fnc=show_primetime))
+		pd_list.append(PluginDescriptor(name=prime_time, where=PluginDescriptor.WHERE_EXTENSIONSMENU, fnc=show_primetime))
 	if primetime & 2:
 		pd_list.append(
-			PluginDescriptor(name="TV Spielfilm - Primetime 20:15", icon=f"pics/{tvglobals.RESOLUTION}/logos/TV2015.png",
+			PluginDescriptor(name=prime_time, icon=f"pics/{tvglobals.RESOLUTION}/logos/TV2015.png",
 			description="Zeige die laufenden und nachfolgenden Sendungen der Primetime 20:15 Uhr", where=PluginDescriptor.WHERE_PLUGINMENU, fnc=show_primetime)
 		)
 	if not primetime and hasattr(PluginDescriptor, 'WHERE_BUTTONSETUP'):
-		pd_list.append(PluginDescriptor(name="TV Spielfilm - Primetime 20:15", where=PluginDescriptor.WHERE_BUTTONSETUP, fnc=show_primetime))
+		pd_list.append(PluginDescriptor(name=prime_time, where=PluginDescriptor.WHERE_BUTTONSETUP, fnc=show_primetime))
 	nowontv = config.plugins.tvspielfilm.nowontv.value
 	if nowontv & 1:
-		pd_list.append(PluginDescriptor(name="TV Spielfilm - Jetzt im TV", where=PluginDescriptor.WHERE_EXTENSIONSMENU, fnc=show_nowontv))
+		pd_list.append(PluginDescriptor(name=now_on_tv, where=PluginDescriptor.WHERE_EXTENSIONSMENU, fnc=show_nowontv))
 	if nowontv & 2:
 		pd_list.append(
-			PluginDescriptor(name="TV Spielfilm - Jetzt im TV", icon=f"pics/{tvglobals.RESOLUTION}/logos/TVjetzt.png",
+			PluginDescriptor(name=now_on_tv, icon=f"pics/{tvglobals.RESOLUTION}/logos/TVjetzt.png",
 			description="Zeige die aktuell laufenden und demnächst anstehenden Sendungen", where=PluginDescriptor.WHERE_PLUGINMENU, fnc=show_nowontv)
 		)
 	if not nowontv and hasattr(PluginDescriptor, 'WHERE_BUTTONSETUP'):
-		pd_list.append(PluginDescriptor(name="TV Spielfilm - Jetzt im TV", where=PluginDescriptor.WHERE_BUTTONSETUP, fnc=show_nowontv))
+		pd_list.append(PluginDescriptor(name=now_on_tv, where=PluginDescriptor.WHERE_BUTTONSETUP, fnc=show_nowontv))
 	if config.plugins.tvspielfilm.currprogram.value == 1:
 		pd_list.append(PluginDescriptor(name="TV Spielfilm - laufende Sendung", where=PluginDescriptor.WHERE_EXTENSIONSMENU, fnc=show_current_program))
 	elif hasattr(PluginDescriptor, 'WHERE_BUTTONSETUP'):
