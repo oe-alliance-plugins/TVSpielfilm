@@ -214,9 +214,6 @@ class TVSparserAssets:
 					"Musiksender": "g:9", "Spartensender": "g:3534866", "Shopping": "g:7", "Sky Cinema": "g:21", "Sky Sport": "g:13",
 					"Sky Entertainment": "g:3738244", "Pay-TV": "g:19", "Auslandssender": "g:12"}
 
-	def __init__(self):
-		pass
-
 	def get_channel_assets(self, channel_ids=[], curr_date_dt=None, time_code="day"):
 		pages_list = []
 		for channel_id in channel_ids:
@@ -343,7 +340,9 @@ class TVSparserAssets:
 		block = tvsphelper.search_value(r'<span class="text-row">(.*?)</span></div>', extract).split(" | ")
 		if block and len(block) > 1:
 			country_year = block[0]
-			genre = block[1][:block[1].find("</span>")] if "</span>" in block[1] else block[1] if len(block) > 1 else ""
+			genre = block[1]
+			if "</span>" in genre:
+				genre = genre[:genre.find("</span>")]
 		repeat_hint = unescape(tvsphelper.search_value(r'<span class="text-row repeat">(.*?)</span>', f"{block[1].replace('</span>', '')}</span>")) if len(block) > 1 else ""
 		serialinfo = tvsphelper.search_value(r'<section class="serial-info">\s*<span>(.*?)</span>', extract).split(",")
 		len_serialinfo = len(serialinfo)
@@ -389,12 +388,12 @@ class TVSparserAssets:
 		preview = tvsphelper.search_value(r'<p class="headline">(.*?)</p>', descblock)
 		text = unescape(tvsphelper.search_value(r'<p>(.*?)</p>', descblock)).replace("<br/>", "\n").replace('&amp;', '&')
 		infoblock = tvsphelper.search_value(r'<p class="headline">Infos</p>(.*?)<p class="headline headline--spacing">', extract, "", flags=S)
-		infodict = dict(findall(r'<dt>(.*?)</dt>\s*<dd>(.*?)</dd>', infoblock, flags=S))
+		infodict = dict(findall(r'<dt>([^<]*)</dt>\s*<dd>([^<]*)</dd>', infoblock, flags=S))
 		country, first_year, length = infodict.get("Land", ""), infodict.get("Jahr", ""), infodict.get("Länge", "")
 		fsk = infodict.get("FSK", "-1")[:2]
 		fsk = int(fsk) if fsk.isdigit() else -1
 		crewblock = tvsphelper.search_value(r'<p class="headline headline--spacing">Crew</p>(.*?)</div>', extract, "", flags=S)
-		crewblock = findall(r'<dt>(.*?)</dt>\s*<dd>\s*(.*?)\s*</dd>', crewblock, flags=S)
+		crewblock = findall(r'<dt>([^<]*)</dt>\s*<dd>\s*((?:(?!</dd>).)*)</dd>', crewblock, flags=S)
 		crewdict = {}
 		crewdict["crew"] = {}
 		for crew in crewblock:
@@ -404,7 +403,7 @@ class TVSparserAssets:
 			namelist.append(name)
 			crewdict["crew"][role] = namelist
 		castblock = tvsphelper.search_value(r'<p class="headline">Cast</p>(.*?)</dl>', extract, "", flags=S)
-		castblock = findall(r'<dt>(.*?)</dt>\s*<dd>\s*(.*?)\s*</dd>', castblock, flags=S)
+		castblock = findall(r'<dt>([^<]*)</dt>\s*<dd>\s*((?:(?!</dd>).)*)</dd>', castblock, flags=S)
 		castdict = {}
 		castdict["cast"] = {}
 		for casting in castblock:
@@ -476,7 +475,7 @@ def main(argv):  # shell interface
 	json_list = []
 	helpstring = "tvsparser v1.0: try 'python tvsparser.py -h' for more information"
 	try:
-		opts, args = getopt(argv, "j:anchst", ["json=", "assetslist=", "now", "channellist=", "help", "singleasset=", "tipslist="])
+		opts, _ = getopt(argv, "j:anchst", ["json=", "assetslist=", "now", "channellist=", "help", "singleasset=", "tipslist="])  # _ is args
 	except GetoptError as error:
 		print(f"Error: {error}\n{helpstring}")
 		exit(2)
