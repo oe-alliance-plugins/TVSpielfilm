@@ -513,7 +513,7 @@ class TVMagazine(TVScreenHelper, Screen):
 					MultiContentEntryPixmapAlphaBlend(pos=(6,64), size=(28,14), png=9),  # third iconspace
 					MultiContentEntryPixmapAlphaBlend(pos=(6,80), size=(28,14), png=10),  # fourth iconspace
 					MultiContentEntryPixmapAlphaBlend(pos=(6,96), size=(28,14), png=11),   # fifth iconspace
-					MultiContentEntryProgress(pos=(46,0), size=(150,6), borderWidth=1, foreColor=0xcbcbcb, percent=-12)  # progressbar
+					MultiContentEntryProgress(pos=(46,0), size=(150,4), borderWidth=1, foreColor=0xcbcbcb, percent=-12)  # progressbar
 					],
 				"fonts": [gFont("Regular",18), gFont("Regular",16)],
 				"itemHeight":110
@@ -532,7 +532,7 @@ class TVMagazine(TVScreenHelper, Screen):
 					MultiContentEntryPixmapAlphaBlend(pos=(6,64), size=(28,14), png=9),  # third iconspace
 					MultiContentEntryPixmapAlphaBlend(pos=(6,80), size=(28,14), png=10),  # fourth iconspace
 					MultiContentEntryPixmapAlphaBlend(pos=(6,96), size=(28,14), png=11),   # fifth iconspace
-					MultiContentEntryProgress(pos=(46,0), size=(150,6), borderWidth=1, foreColor=0xcbcbcb, percent=-12)  # progressbar
+					MultiContentEntryProgress(pos=(46,0), size=(150,4), borderWidth=1, foreColor=0xcbcbcb, percent=-12)  # progressbar
 					],
 				"fonts": [gFont("Regular",18), gFont("Regular",16)],
 				"itemHeight":110
@@ -551,7 +551,7 @@ class TVMagazine(TVScreenHelper, Screen):
 					MultiContentEntryPixmapAlphaBlend(pos=(6,64), size=(28,14), png=9),  # third iconspace
 					MultiContentEntryPixmapAlphaBlend(pos=(6,80), size=(28,14), png=10),  # fourth iconspace
 					MultiContentEntryPixmapAlphaBlend(pos=(6,96), size=(28,14), png=11),   # fifth iconspace
-					MultiContentEntryProgress(pos=(46,0), size=(150,6), borderWidth=1, foreColor=0xcbcbcb, percent=-12)  # progressbar
+					MultiContentEntryProgress(pos=(46,0), size=(150,4), borderWidth=1, foreColor=0xcbcbcb, percent=-12)  # progressbar
 					],
 				"fonts": [gFont("Regular",18), gFont("Regular",16)],
 				"itemHeight":110
@@ -570,7 +570,7 @@ class TVMagazine(TVScreenHelper, Screen):
 					MultiContentEntryPixmapAlphaBlend(pos=(6,64), size=(28,14), png=9),  # third iconspace
 					MultiContentEntryPixmapAlphaBlend(pos=(6,80), size=(28,14), png=10),  # fourth iconspace
 					MultiContentEntryPixmapAlphaBlend(pos=(6,96), size=(28,14), png=11),   # fifth iconspace
-					MultiContentEntryProgress(pos=(46,0), size=(150,6), borderWidth=1, foreColor=0xcbcbcb, percent=-12)  # progressbar
+					MultiContentEntryProgress(pos=(46,0), size=(150,4), borderWidth=1, foreColor=0xcbcbcb, percent=-12)  # progressbar
 					],
 				"fonts": [gFont("Regular",18), gFont("Regular",16)],
 				"itemHeight":110
@@ -589,7 +589,7 @@ class TVMagazine(TVScreenHelper, Screen):
 					MultiContentEntryPixmapAlphaBlend(pos=(6,64), size=(28,14), png=9),  # third iconspace
 					MultiContentEntryPixmapAlphaBlend(pos=(6,80), size=(28,14), png=10),  # fourth iconspace
 					MultiContentEntryPixmapAlphaBlend(pos=(6,96), size=(28,14), png=11),   # fifth iconspace
-					MultiContentEntryProgress(pos=(46,0), size=(150,6), borderWidth=1, foreColor=0xcbcbcb, percent=-12)  # progressbar
+					MultiContentEntryProgress(pos=(46,0), size=(150,4), borderWidth=1, foreColor=0xcbcbcb, percent=-12)  # progressbar
 					],
 				"fonts": [gFont("Regular",18), gFont("Regular",16)],
 				"itemHeight":110
@@ -608,7 +608,7 @@ class TVMagazine(TVScreenHelper, Screen):
 					MultiContentEntryPixmapAlphaBlend(pos=(6,64), size=(28,14), png=9),  # third iconspace
 					MultiContentEntryPixmapAlphaBlend(pos=(6,80), size=(28,14), png=10),  # fourth iconspace
 					MultiContentEntryPixmapAlphaBlend(pos=(6,96), size=(28,14), png=11),   # fifth iconspace
-					MultiContentEntryProgress(pos=(46,0), size=(150,6), borderWidth=1, foreColor=0xcbcbcb, percent=-12)  # progressbar
+					MultiContentEntryProgress(pos=(46,0), size=(150,4), borderWidth=1, foreColor=0xcbcbcb, percent=-12)  # progressbar
 					],
 				"fonts": [gFont("Regular",18), gFont("Regular",16)],
 				"itemHeight":110
@@ -616,16 +616,16 @@ class TVMagazine(TVScreenHelper, Screen):
 			</convert>
 		</widget>
 		<eLabel name="button_red" position="20,660" size="6,36" backgroundColor="#00821c17,#00fe0000,vertical" zPosition="1" />
-		<eLabel name="button_green" position="160,660" size="6,36" backgroundColor="#00006600,#0024a424,vertical" zPosition="1" />
-		<eLabel name="button_yellow" position="266,660" size="6,36" backgroundColor="#007a6213,#00e6c619,vertical" zPosition="1" />
-		<eLabel name="button_blue" position="372,660" size="6,36" backgroundColor="#101093,#4040ff,vertical" zPosition="1" />
+		<eLabel name="button_green" position="140,660" size="6,36" backgroundColor="#00006600,#0024a424,vertical" zPosition="1" />
+		<eLabel name="button_yellow" position="240,660" size="6,36" backgroundColor="#007a6213,#00e6c619,vertical" zPosition="1" />
+		<eLabel name="button_blue" position="360,660" size="6,36" backgroundColor="#101093,#4040ff,vertical" zPosition="1" />
 		<widget source="key_red" render="Label" position="30,666" size="130,26" font="Regular;18" valign="center" halign="left" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
-		<widget source="key_green" render="Label" position="170,666" size="96,26" font="Regular;18" valign="center" halign="left" wrap="ellipsis" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
-		<widget source="key_yellow" render="Label" position="276,666" size="96,26" font="Regular;18" valign="center" halign="left" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
-		<widget source="key_blue" render="Label" position="382,666" size="96,26" font="Regular;18" valign="center" halign="left" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
-		<eLabel text="Seite -" position="414,666" size="54,26" font="Regular;18" valign="center" halign="right" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
+		<widget source="key_green" render="Label" position="150,666" size="96,26" font="Regular;18" valign="center" halign="left" wrap="ellipsis" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
+		<widget source="key_yellow" render="Label" position="250,666" size="96,26" font="Regular;18" valign="center" halign="left" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
+		<widget source="key_blue" render="Label" position="370,666" size="96,26" font="Regular;18" valign="center" halign="left" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
+		<eLabel text="Seite -" position="410,666" size="60,26" font="Regular;18" valign="center" halign="right" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
 		<ePixmap position="474,666" size="46,28" pixmap="{tvs_path}/pics/{res}/icons/ch_plus_minus.png" alphatest="blend" zPosition="1" />
-		<eLabel text="Seite +" position="526,666" size="54,26" font="Regular;18" valign="center" halign="left" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
+		<eLabel text="Seite +" position="526,666" size="60,26" font="Regular;18" valign="center" halign="left" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
 		<ePixmap position="610,666" size="46,28" pixmap="{tvs_path}/pics/{res}/icons/ok.png" alphatest="blend" zPosition="1" />
 		<eLabel text="Details" position="660,666" size="100,26" font="Regular;18" valign="center" halign="left" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
 		<eLabel text="Tag -" position="708,666" size="76,26" font="Regular;18" valign="center" halign="right" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
@@ -1382,11 +1382,11 @@ class TVFullscreen(TVScreenHelper, Screen):
 		<widget source="type_text5" render="Label" position="930,618" size="320,26" font="Regular;18" backgroundColor="#16000000" transparent="1" />
 		<eLabel name="button_red" position="10,660" size="6,36" backgroundColor="#00821c17,#00fe0000,vertical" zPosition="1" />
 		<eLabel name="button_green" position="150,660" size="6,36" backgroundColor="#00006600,#0024a424,vertical" zPosition="1" />
-		<eLabel name="button_yellow" position="256,660" size="6,36" backgroundColor="#007a6213,#00e6c619,vertical" zPosition="1" />
+		<eLabel name="button_yellow" position="236,660" size="6,36" backgroundColor="#007a6213,#00e6c619,vertical" zPosition="1" />
 		<eLabel name="button_blue" position="362,660" size="6,36" backgroundColor="#101093,#4040ff,vertical" zPosition="1" />
 		<widget source="key_red" render="Label" position="20,666" size="130,26" font="Regular;18" valign="center" halign="left" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
 		<widget source="key_green" render="Label" position="160,666" size="96,26" font="Regular;18" valign="center" halign="left" wrap="ellipsis" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
-		<widget source="key_yellow" render="Label" position="266,666" size="96,26" font="Regular;18" valign="center" halign="left" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
+		<widget source="key_yellow" render="Label" position="246,666" size="96,26" font="Regular;18" valign="center" halign="left" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
 		<widget source="key_blue" render="Label" position="372,666" size="96,26" font="Regular;18" valign="center" halign="left" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
 		<ePixmap position="600,666" size="46,28" pixmap="{tvs_path}/pics/{res}/icons/ok.png" alphatest="blend" zPosition="1" />
 		<eLabel text="Zurück" position="650,666" size="100,26" font="Regular;18" valign="center" halign="left" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
@@ -1763,15 +1763,15 @@ class TVOverview(TVScreenHelper, Screen):
 		<widget source="long_description" render="RunningText" options="movetype=running,startdelay=6000,steptime=60,direction=top,startpoint=0,wrap=1,always=0,repeat=2,oneshot=1" position="740,366" size="510,214" font="Regular;21" backgroundColor="#16000000" transparent="1" />
 		<eLabel name="button_red" position="10,660" size="6,36" backgroundColor="#00821c17,#00fe0000,vertical" zPosition="1" />
 		<eLabel name="button_green" position="150,660" size="6,36" backgroundColor="#00006600,#0024a424,vertical" zPosition="1" />
-		<eLabel name="button_yellow" position="256,660" size="6,36" backgroundColor="#007a6213,#00e6c619,vertical" zPosition="1" />
+		<eLabel name="button_yellow" position="236,660" size="6,36" backgroundColor="#007a6213,#00e6c619,vertical" zPosition="1" />
 		<eLabel name="button_blue" position="362,660" size="6,36" backgroundColor="#101093,#4040ff,vertical" zPosition="1" />
 		<widget source="key_red" render="Label" position="20,666" size="130,26" font="Regular;18" valign="center" halign="left" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
 		<widget source="key_green" render="Label" position="160,666" size="96,26" font="Regular;18" valign="center" halign="left" wrap="ellipsis" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
-		<widget source="key_yellow" render="Label" position="266,666" size="96,26" font="Regular;18" valign="center" halign="left" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
+		<widget source="key_yellow" render="Label" position="246,666" size="96,26" font="Regular;18" valign="center" halign="left" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
 		<widget source="key_blue" render="Label" position="372,666" size="96,26" font="Regular;18" valign="center" halign="left" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
 		<eLabel text="Tag -" position="414,666" size="54,26" font="Regular;18" valign="center" halign="right" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
 		<ePixmap position="474,666" size="46,28" pixmap="{tvs_path}/pics/{res}/icons/ch_plus_minus.png" alphatest="blend" zPosition="1" />
-		<eLabel text="Tag +" position="526,666" size="54,26" font="Regular;18" valign="center" halign="left" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
+		<eLabel text="Tag +" position="524,666" size="54,26" font="Regular;18" valign="center" halign="left" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
 		<ePixmap position="600,666" size="46,28" pixmap="{tvs_path}/pics/{res}/icons/ok.png" alphatest="blend" zPosition="1" />
 		<eLabel text="Details" position="650,666" size="100,26" font="Regular;18" valign="center" halign="left" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
 		<eLabel text="Woche -" position="708,666" size="76,26" font="Regular;18" valign="center" halign="right" foregroundColor="grey" backgroundColor="#16000000" transparent="1" />
