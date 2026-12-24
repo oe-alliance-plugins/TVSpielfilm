@@ -11,43 +11,45 @@
 # PYTHON IMPORTS
 from datetime import datetime, timedelta
 from html.parser import HTMLParser
-from json import load, loads, dump, dumps
+from json import dump, dumps, load, loads
 from os import rename
 from os.path import isfile, join
 from re import compile, match, sub
 from threading import Lock
-from twisted.internet import reactor
-from twisted.internet.reactor import callInThread, callFromThread
-from twisted.internet.threads import blockingCallFromThread, deferToThread
-from twisted.python.failure import Failure
 from unicodedata import normalize
 from urllib.parse import urlsplit
+from twisted.internet import reactor
+from twisted.internet.reactor import callFromThread, callInThread
+from twisted.internet.threads import blockingCallFromThread, deferToThread
+from twisted.python.failure import Failure
 
 # ENIGMA IMPORTS
-from enigma import eServiceReference, eServiceCenter, eTimer, addFont
+from enigma import addFont, eServiceCenter, eServiceReference, eTimer
+
+from ServiceReference import ServiceReference
 from Components.ActionMap import ActionMap, HelpableActionMap
 from Components.config import config
 from Components.Pixmap import Pixmap
 from Components.ProgressBar import ProgressBar
-from Components.Renderer.Picon import getPiconName
 from Components.ScrollLabel import ScrollLabel
+from Components.Renderer.Picon import getPiconName
 from Components.Sources.List import List
 from Components.Sources.ServiceList import ServiceList
 from Components.Sources.StaticText import StaticText
-from ServiceReference import ServiceReference
 from Screens.ChoiceBox import ChoiceBox
 from Screens.InfoBar import MoviePlayer
-from Screens.LocationBox import defaultInhibitDirs, LocationBox
+from Screens.LocationBox import LocationBox, defaultInhibitDirs
 from Screens.MessageBox import MessageBox
 from Screens.Screen import Screen
 from Screens.Setup import Setup
 from Tools.Directories import isPluginInstalled
 from Tools.LoadPixmap import LoadPixmap
+from Tools.Notifications import AddPopup
 
 # PLUGIN IMPORTS
 from .tvcorehelper import TVCoreHelper
 from .tvglobals import tvglobals
-from .tvsparser import tvsptips, tvspchannels, tvspassets, tvsphelper, tvspglobals
+from .tvsparser import tvspassets, tvspchannels, tvspglobals, tvsphelper, tvsptips
 
 TVS_UPDATEACTIVE, TVS_UPDATESTOP = False, False
 TVS_REGISTERED_FONTS = set()
@@ -64,6 +66,19 @@ class TVScreenHelper(TVCoreHelper, Screen):
 
 	def update_widget(self, widget_name, method_name, *args):
 		return self.call_gui(lambda: getattr(self[widget_name], method_name)(*args))
+
+	def _prepareCache(self, reset=False, cleanup=False):
+		error = self.remove_cache_paths() if reset else ""
+		if not error:
+			error = self.create_cache_paths()
+		if cleanup and not error:
+			try:
+				self.cleanup_cache()
+			except OSError as err:
+				error = str(err)
+		if error:
+			AddPopup(f"TV Spielfilm kann nicht auf den Zwischenspeicher zugreifen.\nBitte den Speicherort der TVS-EPG-Daten prüfen.\n\n{error}", MessageBox.TYPE_ERROR, 10)
+		return not error
 
 	def init_asset_prefetch(self):
 		self.prefetch_queue = []
@@ -2260,13 +2275,14 @@ class TVMain(TVScreenHelper, Screen):
 
 	def layout_finished(self):
 		_, outdated = self.check_outdated_structure()
+		if not self._prepareCache(reset=outdated, cleanup=True):
+			# A foreground update still owns the progress dialogs. Leave scheduled updates alone.
+			if not TVS_UPDATEACTIVE:
+				self._closeMain()
+			return
 		if outdated:
-			self.remove_cache_paths()
 			msgtext = "Aufgrund einer neuen Datenstruktur wurde der\nTVS-EPG Zwischenspeicher (=Cache) gelöscht!\n\nMöchten Sie jetzt ein neues TVS-EPG Datenupdate durchführen?"
 			self.session.openWithCallback(self.layout_finished_cb, MessageBox, msgtext, MessageBox.TYPE_YESNO, timeout=30, default=True)
-		if self.create_cache_paths():
-			self.exit()
-		self.cleanup_cache()
 		if self.update_mappingfile():
 			self.tvinfobox.show_dialog("Die Sender-Zuweisungstabelle\n'/etc/enigma2/tvspielfilm/tvs_mapping.txt'\nwurde aktualisiert.", 5000)
 		iconpath = self.ICONPATH
@@ -2629,13 +2645,16 @@ class TVMain(TVScreenHelper, Screen):
 	def return_exit(self, answer):
 		global TVS_UPDATESTOP, TVS_UPDATEACTIVE
 		if answer is True:
-			self.webaccess_check_abandoned = True
 			TVS_UPDATESTOP, TVS_UPDATEACTIVE = True, False
 			setattr(tvglobals, "AUTOUPDATESTOP", True)
-			self.session.deleteDialog(self.tvupdate)
-			self.session.deleteDialog(self.tvinfobox)
-			self.session.deleteDialog(self.tvtipsbox)
-			self.close()
+			self._closeMain()
+
+	def _closeMain(self):
+		self.webaccess_check_abandoned = True
+		self.session.deleteDialog(self.tvupdate)
+		self.session.deleteDialog(self.tvinfobox)
+		self.session.deleteDialog(self.tvtipsbox)
+		self.close()
 
 	def show_tip(self):
 		tip_dict = self.tips_dicts[self.curr_tip_cnt]
@@ -2861,8 +2880,9 @@ class TVImport(TVScreenHelper, Screen):
 			"cancel": self.key_exit,
 			"blue": self.key_blue
 			}, -1)
-		if self.create_cache_paths():
+		if not self._prepareCache():
 			self.key_exit()
+			return
 		if self.update_mappingfile():
 			self.tvinfobox.show_dialog("Die Sender-Zuweisungstabelle\n'/etc/enigma2/tvspielfilm/tvs_mapping.txt'\nwurde aktualisiert.", 5000)
 		self.maplist = self.read_mappinglist()
