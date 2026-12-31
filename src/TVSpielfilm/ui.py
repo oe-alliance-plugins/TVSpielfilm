@@ -318,6 +318,9 @@ class TVScreenHelper(TVCoreHelper, Screen):
 			self.subline = subline
 
 	def hide_asset_details(self):
+		self.curr_asset_url = ""
+		self.databases = None
+		self["key_info"].setText("")
 		for widget in ["picon", "thumb", "image", "playbutton"]:
 			self[widget].hide()
 		for asset_flag in ["is_top", "is_new", "is_tip", "is_live", "has_timer", "is_imdb", "is_tmdb", "fsk"]:
@@ -397,6 +400,8 @@ class TVScreenHelper(TVCoreHelper, Screen):
 		self.pause_asset_prefetch(False)
 
 	def key_info(self):
+		if self.databases is None:  # Details are not ready. Zero still allows a title search.
+			return
 		if self.databases == 1:
 			self.open_imdb()
 		elif self.databases == 2:
@@ -1442,7 +1447,7 @@ class TVFullscreen(TVScreenHelper, Screen):
 		self.curr_service_ref, self.subline, self.trailer_data = "", "", ""
 		self.timestart_dt = datetime.now(tz=None)
 		self.spandurance_ts = 0
-		self.data_bases = []
+		self.databases = None
 		self["release"] = StaticText(self.RELEASE)
 		self["long_description"] = ScrollLabel()
 		for widget in ["editorial", "conclusion", "repeat_hint", "credits", "imdb_rating", "timestartend",
@@ -1818,7 +1823,8 @@ class TVOverview(TVScreenHelper, Screen):
 		self.filtersettings = loads(config.plugins.tvspielfilm.filtersettings.value)
 		self.curr_date_dt = self.timestart_dt = datetime.now(tz=None)
 		self.currday_delta, self.len_import_dict, self.total_assets_count = 0, 0, 0
-		self.data_bases, self.skin_list, self.skin_dicts = [], [], []
+		self.databases = None
+		self.skin_list, self.skin_dicts = [], []
 		self.asset_title, self.trailer_data, self.curr_imdb_id, self.curr_tmdb_id = "", "", "", ""
 		self.channel_name, self.curr_service_ref, self.curr_asset_url = "", "", ""
 		self.load_all_epgactive, self.zap_allowed, self.prefetch_active = False, False, False
