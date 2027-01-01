@@ -2325,7 +2325,7 @@ class TVMain(TVScreenHelper, Screen):
 							self.image_url = value
 							break
 
-		err_msg, html = tvsphelper.get_html_data(tvspglobals.WEBURL)
+		err_msg, html = tvsphelper.get_html_data(f"{tvspglobals.WEBURL}/sender")
 		if err_msg:
 			return err_msg
 		finder = ImageFinder()
